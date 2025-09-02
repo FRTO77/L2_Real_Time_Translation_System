@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-time Translation System (Russian ↔ English)</title>
+    <style>
+        :root {
+            --primary-color: #4a6da7;
+            --secondary-color: #d14836;
+            --light-bg: #f5f7fa;
+            --dark-bg: #2c3e50;
+            --text-light: #f5f7fa;
+            --text-dark: #2c3e50;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--light-bg);
+            color: var(--text-dark);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            color: var(--dark-bg);
+            margin-bottom: 10px;
+        }
+        
+        .description {
+            max-width: 800px;
+            margin: 0 auto 30px;
+            text-align: center;
+            color: #555;
+        }
+        
+        /* Role selection screen */
+        #roleSelection {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            min-height: 60vh;
+        }
+        
+        .role-buttons {
+            display: flex;
+            gap: 20px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .role-button {
+            padding: 30px;
+            width: 300px;
+            font-size: 18px;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .button-a {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .button-a:hover {
+            background-color: #3a5a8a;
+            transform: translateY(-5px);
+        }
+        
+        .button-b {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+        
+        .button-b:hover {
+            background-color: #b83c2c;
+            transform: translateY(-5px);
+        }
+        
+        .role-icon {
+            font-size: 48px;
+        }
+        
+        /* Translation interface */
+        #translationInterface {
+            display: none;
+        }
+        
+        .interface-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            background-color: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .role-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+            font-size: 18px;
+        }
+        
+        .role-a-indicator {
+            color: var(--primary-color);
+        }
+        
+        .role-b-indicator {
+            color: var(--secondary-color);
+        }
+        
+        .role-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 14px;
+            color: white;
+        }
+        
+        .role-a-badge {
+            background-color: var(--primary-color);
+        }
+        
+        .role-b-badge {
+            background-color: var(--secondary-color);
+        }
+        
+        .speech-control {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        
+        .speech-button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s ease;
+            color: white;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .speech-button-a {
+            background-color: var(--primary-color);
+        }
+        
+        .speech-button-a:hover {
+            background-color: #3a5a8a;
+        }
+        
+        .speech-button-a.speaking {
+            background-color: #2a4a7a;
+            animation: pulse 1.5s infinite;
+        }
+        
+        .speech-button-b {
+            background-color: var(--secondary-color);
+        }
+        
+        .speech-button-b:hover {
+            background-color: #b83c2c;
+        }
+        
+        .speech-button-b.speaking {
+            background-color: #a83121;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.03);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+        
+        .mic-icon {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+        
+        .status-text {
+            font-style: italic;
+            color: #555;
+        }
+        
+        .message-area {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .message-box {
+            background-color: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .message-box h2 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .message-box h2 span {
+            font-size: 14px;
+            background-color: var(--light-bg);
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-weight: normal;
+            color: #555;
+        }
+        
+        .original-message {
+            font-size: 18px;
+            margin-bottom: 10px;
+            padding: 15px;
+            background-color: rgba(74, 109, 167, 0.1);
+            border-left: 3px solid var(--primary-color);
+            border-radius: 5px;
+        }
+        
+        .translated-message {
+            font-size: 18px;
+            padding: 15px;
+            background-color: rgba(209, 72, 54, 0.1);
+            border-left: 3px solid var(--secondary-color);
+            border-radius: 5px;
+        }
+        
+        .conversation-log {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .conversation-log h2 {
+            text-align: center;
+            margin-bottom: 15px;
+            color: var(--dark-bg);
+            position: sticky;
+            top: 0;
+            background-color: white;
+            padding: 10px 0;
+            z-index: 1;
+        }
+        
+        .log-entry {
+            display: flex;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .log-speaker {
+            width: 80px;
+            font-weight: bold;
+        }
+        
+        .log-speaker-a {
+            color: var(--primary-color);
+        }
+        
+        .log-speaker-b {
+            color: var(--secondary-color);
+        }
+        
+        .log-content {
+            flex: 1;
+        }
+        
+        .log-original {
+            margin-bottom: 5px;
+        }
+        
+        .log-translated {
+            color: #666;
+            font-style: italic;
+        }
+        
+        .error {
+            color: red;
+            margin-top: 10px;
+            text-align: center;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: auto;
+            padding-top: 20px;
+            color: #777;
+            font-size: 14px;
+        }
+        
+        /* Testing info panel */
+        .testing-info {
+            background-color: #fff9e5;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 5px;
+        }
+        
+        .testing-info h3 {
+            margin-top: 0;
+            color: #d9a400;
+        }
+        
+        .testing-info ol {
+            margin-bottom: 0;
+        }
+        
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .role-buttons {
+                flex-direction: column;
+            }
+            
+            .interface-header {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .speech-control {
+                width: 100%;
+            }
+            
+            .speech-button {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Real-time Translation System</h1>
+            <p class="description">
+                This system allows two people to speak in different languages and understand each other in real time.
+                One person speaks in Russian, the other speaks in English.
+            </p>
+        </header>
+        
+        <!-- Role selection screen -->
+        <div id="roleSelection">
+            <h2>Choose your role</h2>
+            <p>Select which language you'll be speaking:</p>
+            
+            <div class="role-buttons">
+                <button id="roleA" class="role-button button-a">
+                    <div class="role-icon">🇷🇺</div>
+                    <div>Я говорю по-русски</div>
+                    <div style="font-size: 14px;">I speak Russian (Person A)</div>
+                </button>
+                
+                <button id="roleB" class="role-button button-b">
+                    <div class="role-icon">🇬🇧</div>
+                    <div>I speak English</div>
+                    <div style="font-size: 14px;">Я говорю по-английски (Person B)</div>
+                </button>
+            </div>
+            
+            <div class="testing-info">
+                <h3>How to test:</h3>
+                <ol>
+                    <li>Open this page on two different devices (or two browser tabs)</li>
+                    <li>On one device/tab, select "I speak Russian"</li>
+                    <li>On the other device/tab, select "I speak English"</li>
+                    <li>Start speaking in your selected language</li>
+                </ol>
+            </div>
+        </div>
+        
+        <!-- Translation interface (shown after role selection) -->
+        <div id="translationInterface">
+            <div class="interface-header">
+                <div id="roleIndicator" class="role-indicator">
+                    <!-- Dynamically filled based on role -->
+                </div>
+                
+                <div class="speech-control">
+                    <button id="speakButton" class="speech-button">
+                        <svg class="mic-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
+                            <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+                        </svg>
+                        <span id="speakButtonText">Press to speak</span>
+                    </button>
+                    <span id="statusText" class="status-text">Ready</span>
+                </div>
+            </div>
+            
+            <div class="message-area">
+                <div class="message-box">
+                    <h2>
+                        Your message
+                        <span id="yourLanguage"></span>
+                    </h2>
+                    <div id="originalMessage" class="original-message">
+                        Your spoken message will appear here...
+                    </div>
+                </div>
+                
+                <div class="message-box">
+                    <h2>
+                        Translation for partner
+                        <span id="partnerLanguage"></span>
+                    </h2>
+                    <div id="translatedMessage" class="translated-message">
+                        The translation will appear here...
+                    </div>
+                </div>
+            </div>
+            
+            <div class="conversation-log">
+                <h2>Conversation History</h2>
+                <div id="conversationLog">
+                    <div class="log-entry">
+                        <div class="log-speaker">System:</div>
+                        <div class="log-content">
+                            <div class="log-original">Begin your conversation by pressing the "Press to speak" button.</div>
+                            <div class="log-translated">Начните разговор, нажав на кнопку "Говорите".</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Created with Web Speech API | Works best in Google Chrome</p>
+        </footer>
+    </div>
+    
+    <script>
+        // Check if browser supports speech recognition
+        if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+            document.body.innerHTML = '<div class="container"><div class="error">Speech recognition is not supported in your browser. Please use Google Chrome or another compatible browser.</div></div>';
+        }
+        
+        // DOM elements
+        const roleSelection = document.getElementById('roleSelection');
+        const translationInterface = document.getElementById('translationInterface');
+        const roleAButton = document.getElementById('roleA');
+        const roleBButton = document.getElementById('roleB');
+        const roleIndicator = document.getElementById('roleIndicator');
+        const speakButton = document.getElementById('speakButton');
+        const speakButtonText = document.getElementById('speakButtonText');
+        const statusText = document.getElementById('statusText');
+        const originalMessage = document.getElementById('originalMessage');
+        const translatedMessage = document.getElementById('translatedMessage');
+        const yourLanguage = document.getElementById('yourLanguage');
+        const partnerLanguage = document.getElementById('partnerLanguage');
+        const conversationLog = document.getElementById('conversationLog');
+        
+        // State variables
+        let currentRole = null; // 'A' for Russian, 'B' for English
+        let isListening = false;
+        let recognition = null;
+        let synthesis = window.speechSynthesis;
+        
+        // Initialize speech recognition based on role
+        function initializeSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            
+            // Set properties based on role
+            if (currentRole === 'A') {
+                recognition.lang = 'ru-RU';
+                speakButton.className = 'speech-button speech-button-a';
+                speakButtonText.textContent = 'Говорите';
+                yourLanguage.textContent = 'Russian';
+                partnerLanguage.textContent = 'English';
+                
+                // Set role indicator
+                roleIndicator.className = 'role-indicator role-a-indicator';
+                roleIndicator.innerHTML = `
+                    <span class="role-badge role-a-badge">A</span>
+                    Вы говорите по-русски
+                `;
+            } else {
+                recognition.lang = 'en-US';
+                speakButton.className = 'speech-button speech-button-b';
+                speakButtonText.textContent = 'Speak';
+                yourLanguage.textContent = 'English';
+                partnerLanguage.textContent = 'Russian';
+                
+                // Set role indicator
+                roleIndicator.className = 'role-indicator role-b-indicator';
+                roleIndicator.innerHTML = `
+                    <span class="role-badge role-b-badge">B</span>
+                    You speak English
+                `;
+            }
+            
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            
+            // Event handlers
+            recognition.onresult = handleSpeechResult;
+            recognition.onerror = handleSpeechError;
+            recognition.onend = handleSpeechEnd;
+        }
+        
+        // Function to handle speech recognition result
+        async function handleSpeechResult(event) {
+            const transcript = event.results[0][0].transcript;
+            console.log(`Person ${currentRole} said:`, transcript);
+            
+            // Display original message
+            originalMessage.textContent = transcript;
+            
+            // Determine source and target languages
+            const fromLang = currentRole === 'A' ? 'ru-RU' : 'en-US';
+            const toLang = currentRole === 'A' ? 'en-US' : 'ru-RU';
+            
+            // Translate
+            statusText.textContent = 'Translating...';
+            const translatedText = await translateText(transcript, fromLang, toLang);
+            console.log('Translated:', translatedText);
+            
+            // Display translated message
+            translatedMessage.textContent = translatedText;
+            
+            // Add to conversation log
+            addToConversationLog(currentRole, transcript, translatedText);
+            
+            // Speak the translated text
+            statusText.textContent = 'Speaking...';
+            await speakText(translatedText, toLang);
+            
+            // Reset UI
+            isListening = false;
+            speakButton.classList.remove('speaking');
+            speakButtonText.textContent = currentRole === 'A' ? 'Говорите' : 'Speak';
+            statusText.textContent = 'Ready';
+        }
+        
+        // Function to handle speech recognition error
+        function handleSpeechError(event) {
+            console.error(`Speech recognition error:`, event.error);
+            isListening = false;
+            speakButton.classList.remove('speaking');
+            speakButtonText.textContent = currentRole === 'A' ? 'Говорите' : 'Speak';
+            statusText.textContent = `Error: ${event.error}`;
+        }
+        
+        // Function to handle speech recognition end
+        function handleSpeechEnd() {
+            if (isListening) {
+                recognition.start();
+            } else {
+                speakButton.classList.remove('speaking');
+                speakButtonText.textContent = currentRole === 'A' ? 'Говорите' : 'Speak';
+                statusText.textContent = 'Ready';
+            }
+        }
+        
+        // Function to translate text (simplified for demo)
+        function translateText(text, fromLang, toLang) {
+            return new Promise((resolve) => {
+                // Simple dictionaries for demo purposes
+                // In a real app, you would use a translation API
+                
+                // Russian to English dictionary
+                const ruToEn = {
+                    'привет': 'hello',
+                    'здравствуйте': 'hello',
+                    'как дела': 'how are you',
+                    'как ты': 'how are you',
+                    'хорошо': 'good',
+                    'плохо': 'bad',
+                    'спасибо': 'thank you',
+                    'пожалуйста': 'please',
+                    'да': 'yes',
+                    'нет': 'no',
+                    'извините': 'sorry',
+                    'прощай': 'goodbye',
+                    'до свидания': 'goodbye',
+                    'меня зовут': 'my name is',
+                    'как тебя зовут': 'what is your name',
+                    'я не понимаю': 'I don\'t understand',
+                    'повторите, пожалуйста': 'please repeat',
+                    'говорите медленнее': 'speak slower',
+                    'я не говорю по-русски': 'I don\'t speak Russian',
+                    'я не говорю по-английски': 'I don\'t speak English',
+                    'что это': 'what is this',
+                    'сколько стоит': 'how much does it cost',
+                    'где': 'where',
+                    'когда': 'when',
+                    'почему': 'why',
+                    'кто': 'who',
+                    'что': 'what',
+                    'как': 'how'
+                };
+                
+                // English to Russian dictionary
+                const enToRu = {
+                    'hello': 'привет',
+                    'hi': 'привет',
+                    'how are you': 'как дела',
+                    'good': 'хорошо',
+                    'bad': 'плохо',
+                    'thank you': 'спасибо',
+                    'please': 'пожалуйста',
+                    'yes': 'да',
+                    'no': 'нет',
+                    'sorry': 'извините',
+                    'goodbye': 'до свидания',
+                    'bye': 'пока',
+                    'my name is': 'меня зовут',
+                    'what is your name': 'как тебя зовут',
+                    'i don\'t understand': 'я не понимаю',
+                    'please repeat': 'повторите, пожалуйста',
+                    'speak slower': 'говорите медленнее',
+                    'i don\'t speak russian': 'я не говорю по-русски',
+                    'i don\'t speak english': 'я не говорю по-английски',
+                    'what is this': 'что это',
+                    'how much does it cost': 'сколько стоит',
+                    'where': 'где',
+                    'when': 'когда',
+                    'why': 'почему',
+                    'who': 'кто',
+                    'what': 'что',
+                    'how': 'как',
+                    'i\'m fine': 'у меня всё хорошо',
+                    'fine': 'хорошо',
+                    'i\'m good': 'у меня всё хорошо'
+                };
+                
+                const textLower = text.toLowerCase();
+                let translated = '';
+                
+                if (fromLang === 'ru-RU' && toLang === 'en-US') {
+                    // Try to find exact matches first
+                    if (ruToEn[textLower]) {
+                        translated = ruToEn[textLower];
+                    } else {
+                        // If no exact match, check if any phrase is contained in the text
+                        for (const [ru, en] of Object.entries(ruToEn)) {
+                            if (textLower.includes(ru)) {
+                                if (translated) translated += ' ';
+                                translated += en;
+                            }
+                        }
+                    }
+                    
+                    // If still no translation, return original with note
+                    if (!translated) {
+                        translated = text + ' [no translation available]';
+                    }
+                } else if (fromLang === 'en-US' && toLang === 'ru-RU') {
+                    // Try to find exact matches first
+                    if (enToRu[textLower]) {
+                        translated = enToRu[textLower];
+                    } else {
+                        // If no exact match, check if any phrase is contained in the text
+                        for (const [en, ru] of Object.entries(enToRu)) {
+                            if (textLower.includes(en)) {
+                                if (translated) translated += ' ';
+                                translated += ru;
+                            }
+                        }
+                    }
+                    
+                    // If still no translation, return original with note
+                    if (!translated) {
+                        translated = text + ' [перевод недоступен]';
+                    }
+                }
+                
+                // Simulate network delay for translation (for demo purposes)
+                setTimeout(() => {
+                    resolve(translated || text);
+                }, 500);
+            });
+        }
+        
+        // Function to speak text
+        function speakText(text, lang) {
+            return new Promise((resolve) => {
+                // Cancel any ongoing speech
+                synthesis.cancel();
+                
+                // Create utterance
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = lang;
+                
+                // Set voice based on language
+                const voices = synthesis.getVoices();
+                for (const voice of voices) {
+                    if (lang === 'ru-RU' && voice.lang.includes('ru')) {
+                        utterance.voice = voice;
+                        break;
+                    } else if (lang === 'en-US' && voice.lang.includes('en')) {
+                        utterance.voice = voice;
+                        break;
+                    }
+                }
+                
+                // Event handlers
+                utterance.onend = () => {
+                    resolve();
+                };
+                
+                utterance.onerror = (event) => {
+                    console.error('Speech synthesis error:', event);
+                    resolve();
+                };
+                
+                // Speak
+                synthesis.speak(utterance);
+            });
+        }
+        
+        // Function to add message to conversation log
+        function addToConversationLog(speaker, originalText, translatedText) {
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry';
+            
+            const logSpeaker = document.createElement('div');
+            logSpeaker.className = `log-speaker log-speaker-${speaker.toLowerCase()}`;
+            logSpeaker.textContent = speaker + ':';
+            
+            const logContent = document.createElement('div');
+            logContent.className = 'log-content';
+            
+            const logOriginal = document.createElement('div');
+            logOriginal.className = 'log-original';
+            logOriginal.textContent = originalText;
+            
+            const logTranslated = document.createElement('div');
+            logTranslated.className = 'log-translated';
+            logTranslated.textContent = translatedText;
+            
+            logContent.appendChild(logOriginal);
+            logContent.appendChild(logTranslated);
+            
+            logEntry.appendChild(logSpeaker);
+            logEntry.appendChild(logContent);
+            
+            conversationLog.appendChild(logEntry);
+            
+            // Scroll to bottom
+            conversationLog.scrollTop = conversationLog.scrollHeight;
+        }
+        
+        // Role selection handlers
+        roleAButton.addEventListener('click', () => {
+            currentRole = 'A';
+            showTranslationInterface();
+        });
+        
+        roleBButton.addEventListener('click', () => {
+            currentRole = 'B';
+            showTranslationInterface();
+        });
+        
+        // Function to show translation interface after role selection
+        function showTranslationInterface() {
+            roleSelection.style.display = 'none';
+            translationInterface.style.display = 'block';
+            initializeSpeechRecognition();
+        }
+        
+        // Speak button handler
+        speakButton.addEventListener('click', () => {
+            if (!isListening) {
+                isListening = true;
+                recognition.start();
+                speakButton.classList.add('speaking');
+                speakButtonText.textContent = currentRole === 'A' ? 'Слушаю...' : 'Listening...';
+                statusText.textContent = 'Listening...';
+            } else {
+                isListening = false;
+                recognition.stop();
+                speakButton.classList.remove('speaking');
+                speakButtonText.textContent = currentRole === 'A' ? 'Говорите' : 'Speak';
+                statusText.textContent = 'Ready';
+            }
+        });
+        
+        // Load voices when they are available
+        synthesis.onvoiceschanged = function() {
+            console.log('Voices loaded:', synthesis.getVoices().length);
+        };
+        
+        // Initial load of voices
+        if (synthesis.getVoices().length > 0) {
+            console.log('Voices already loaded:', synthesis.getVoices().length);
+        }
+    </script>
+</body>
+</html>
